@@ -38,13 +38,11 @@ sub_fast(x::Quantity{T,D,U}, y::Quantity{T,D,U}) where {T <: FloatTypes,D,U} =
     Quantity(sub_fast(x.val, y.val), absoluteunit(unit(x)))
 
 function mul_fast(x::Quantity{T}, y::Quantity{T}) where {T <: FloatTypes}
-    (x isa AffineQuantity || y isa AffineQuantity) && return x * y
     D = dimension(x) * dimension(y)
     U = typeof(unit(x) * unit(y))
     Quantity{T,D,U}(mul_fast(x.val, y.val))
 end
 function div_fast(x::Quantity{T}, y::Quantity{T}) where {T <: FloatTypes}
-    (x isa AffineQuantity || y isa AffineQuantity) && return x / y
     D = dimension(x) / dimension(y)
     U = typeof(unit(x) / unit(y))
     Quantity{T,D,U}(div_fast(x.val, y.val))
@@ -102,40 +100,34 @@ le_fast(x::Quantity{T,D,U}, y::Quantity{T,D,U}) where {T <: FloatTypes,D,U} =
             Quantity{Complex{T},D,U}(Complex{T}(a.val-real(y.val), -imag(y.val)))
 
     function mul_fast(x::Quantity{T}, y::Quantity{T}) where {T <: ComplexTypes}
-        (x isa AffineQuantity || y isa AffineQuantity) && return Base.:*(x, y)
         D = dimension(x) * dimension(y)
         U = typeof(unit(x) * unit(y))
         Quantity{T,D,U}(T(real(x.val)*real(y.val) - imag(x.val)*imag(y.val),
           real(x.val)*imag(y.val) + imag(x.val)*real(y.val)))
     end
     function mul_fast(x::Quantity{Complex{T}}, b::Quantity{T}) where {T <: FloatTypes}
-        (x isa AffineQuantity || b isa AffineQuantity) && return Base.:*(x, b)
         D = dimension(x) * dimension(b)
         U = typeof(unit(x) * unit(b))
         Quantity{Complex{T},D,U}(Complex{T}(real(x.val)*b.val, imag(x.val)*b.val))
     end
     function mul_fast(a::Quantity{T}, y::Quantity{Complex{T}}) where {T <: FloatTypes}
-        (a isa AffineQuantity || y isa AffineQuantity) && return Base.:*(a, y)
         D = dimension(a) * dimension(y)
         U = typeof(unit(a) * unit(y))
         Quantity{Complex{T},D,U}(Complex{T}(a.val*real(y.val), a.val*imag(y.val)))
     end
 
     @inline function div_fast(x::Quantity{T}, y::Quantity{T}) where {T <: ComplexTypes}
-        (x isa AffineQuantity || y isa AffineQuantity) && return Base.:/(x, y)
         D = dimension(x) * dimension(y)
         U = typeof(unit(x) * unit(y))
         Quantity{T,D,U}(T(real(x.val)*real(y.val) + imag(x.val)*imag(y.val),
           imag(x.val)*real(y.val) - real(x.val)*imag(y.val))) / abs2(y)
     end
     function div_fast(x::Quantity{Complex{T}}, b::Quantity{T}) where {T <: FloatTypes}
-        (x isa AffineQuantity || b isa AffineQuantity) && return Base.:/(x, b)
         D = dimension(x) / dimension(b)
         U = typeof(unit(x) / unit(b))
         Quantity{Complex{T},D,U}(Complex{T}(real(x.val)/b.val, imag(x.val)/b.val))
     end
     function div_fast(a::Quantity{T}, y::Quantity{Complex{T}}) where {T <: FloatTypes}
-        (a isa AffineQuantity || y isa AffineQuantity) && return Base.:/(a, y)
         D = dimension(a) * dimension(y)
         U = typeof(unit(a) * unit(y))
         Quantity{Complex{T},D,U}(Complex{T}(a.val*real(y.val),
@@ -143,8 +135,7 @@ le_fast(x::Quantity{T,D,U}, y::Quantity{T,D,U}) where {T <: FloatTypes,D,U} =
     end
 
     eq_fast(x::Quantity{T}, y::Quantity{T}) where {T <: ComplexTypes} =
-        (x isa AffineQuantity || y isa AffineQuantity) ? Base.:(==)(x, y) :
-            (real(x)==real(y)) & (imag(x)==imag(y))
+        (real(x)==real(y)) & (imag(x)==imag(y))
     eq_fast(x::Quantity{Complex{T}}, b::Quantity{T}) where {T <: FloatTypes} =
         (x isa AffineQuantity || b isa AffineQuantity) ? Base.:(==)(x, b) :
             (real(x)==b) & (imag(x)==zero(b))
@@ -184,7 +175,7 @@ atan_fast(x::Quantity{T,D,U}, y::Quantity{T,D,U}) where {T,D,U} =
 
 @fastmath begin
     hypot_fast(x::Quantity{T,D,U}, y::Quantity{T,D,U}) where {T <: FloatTypes,D,U} =
-        U <: AffineUnits ? Base.hypot(x, y) : sqrt(x*x + y*y)
+        sqrt(x*x + y*y)
 
     # Note: we use the same comparison for min, max, and minmax, so
     # that the compiler can convert between them

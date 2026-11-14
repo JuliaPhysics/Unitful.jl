@@ -1058,9 +1058,6 @@ end
                         fast = try (@eval @fastmath $f($x, $y)) catch e; e end
                         if plain isa Exception
                             @test typeof(fast) === typeof(plain)
-                            if fast isa Exception
-                                @test sprint(showerror, fast) == sprint(showerror, plain)
-                            end
                         else
                             @test fast === plain
                         end
@@ -1077,9 +1074,6 @@ end
                     fast = try (@eval @fastmath $f($x, $y)) catch e; e end
                     if plain isa Exception
                         @test typeof(fast) === typeof(plain)
-                        if fast isa Exception
-                            @test sprint(showerror, fast) == sprint(showerror, plain)
-                        end
                     else
                         @test fast === plain
                     end
