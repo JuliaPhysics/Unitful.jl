@@ -733,14 +733,15 @@ function _eval_unit_expr(ex::Expr)
                 if op === :^ && length(ex.args) == 3 && ex.args[3] isa Int
                     return Base.literal_pow(^, _eval_unit_expr(ex.args[2]), Val(ex.args[3]))
                 end
-                return f(map(_eval_unit_expr, ex.args[2:end])...)
+                args = Any[_eval_unit_expr(ex.args[i]) for i in 2:length(ex.args)]
+                return f(args...)
             end
         end
         throw(ArgumentError(
               """$op is not a valid function call when parsing a unit.
                Only the following functions are allowed: $allowed_funcs"""))
     elseif ex.head === :tuple
-        return Tuple(map(_eval_unit_expr, ex.args))
+        return Tuple(_eval_unit_expr(a) for a in ex.args)
     else
         throw(ArgumentError("Expr head $(ex.head) must equal :call or :tuple"))
     end
