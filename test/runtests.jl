@@ -623,6 +623,76 @@ end
     # ustrcheck_bool(::Quantity)
     @test uparse("h") == Unitful.h
     @test uparse("π") == π              # issue 112
+
+    # All allowed operators, arities, and literal_pow parity (issue #649)
+    @test uparse("m * kg * s") === m * kg * s
+    @test uparse("2 * 3 * m") === 6m
+    @test uparse("1//2 * m") === (1//2)m
+    @test uparse("m // s") === m / s
+    @test uparse("1.2345e-2m^2/s") === 1.2345e-2m^2/s
+    @test uparse("1m + 200cm") == 3m
+    @test uparse("1m + 2m + 3m") === 6m
+    @test uparse("5m - 2m") === 3m
+    @test uparse("-5m/s") === -5m/s
+    @test uparse("+5m/s") === 5m/s
+    @test uparse("sqrt(cm^2)") === cm
+    @test uparse("√(m^2)") === m
+    @test uparse("√m") === m^(1//2)
+
+    # Exponents
+    @test uparse("10^-3 * m") === 10^-3 * m
+    @test uparse("(2m)^-1") === (2m)^-1
+    @test uparse("2^-1") === 2^-1
+    @test uparse("π^-2") === π^-2
+    @test uparse("m^-2") === m^-2
+    @test uparse("m^0") === NoUnits
+    @test uparse("m^(1//2)") === m^(1//2)
+    @test uparse("m^(-1//2)") === m^(-1//2)
+    @test uparse("m^0.5") === m^0.5
+    @test uparse("(-2.0)^(1 + 2)") === (-2.0)^(1 + 2)
+    @test_throws DomainError uparse("10^-(3)")
+    @test_throws DomainError uparse("10^-(1+2)")
+
+    # Tuples, affine/logarithmic units, scientific and complex literals
+    @test uparse("()") === ()
+    @test uparse("(m,)") === (m,)
+    @test uparse("25°C") === 25°C
+    @test uparse("1.0*dB") === 1.0dB
+    @test uparse("1e-3m") === 1e-3m
+    @test uparse("1 + 2im") === 1 + 2im
+    @test uparse("(123456.7 + 20im)*Hz") === (123456.7 + 20im)*Hz
+
+    # Parity with the previous eval-based implementation across edge cases
+    _old_uparse(str) = Core.eval(Unitful, Unitful.lookup_units(Unitful, Meta.parse(str)))
+    _uparse_outcome(f, str) = try
+        (; ok = true, rslt = f(str))
+    catch e
+        (; ok = false, rslt = typeof(e))
+    end
+    parity_cases = [
+        "m", "m,s", "1.0", "m/s", "N*m", "1.0m/s", "m^-1", "dB/Hz", "3.0dB/Hz",
+        "N m", "abs(2)", "(1,2)", "begin end", "basefactor", "h", "π",
+        "m * kg * s", "2 * 3 * m", "1//2 * m", "m // s", "1.2345e-2m^2/s",
+        "1m + 200cm", "1m + 2m + 3m", "5m - 2m", "-5m/s", "+5m/s",
+        "sqrt(cm^2)", "√(m^2)", "√m",
+        "10^-3 * m", "(2m)^-1", "2^-1", "π^-2", "m^-2", "m^0",
+        "m^(1//2)", "m^(-1//2)", "m^0.5", "(-2.0)^(1 + 2)", "10^-(3)", "10^-(1+2)",
+        "()", "(m,)", "25°C", "1.0*dB", "1e-3m", "1 + 2im", "(123456.7 + 20im)*Hz",
+        "m^0x02", "2^0x03", "10^-0x03", "m^true", "2^true", "2^3^2",
+        "10^-100", "(-2)^-3", "(1//3)^-2", "2.0^-3", "(2.0m)^-3", "(10m)^-3",
+        "m^-(1//2)", "1/m", "1/s^2", "m^-1^2", "-m", "-(2m)^2", "m*-2",
+        "°C*2", "2°C + 3K", "dBm", "1dBm + 2dB", "√2*m", "𝐋^-2", "𝐋/𝐓",
+        "0x10*m", "170141183460469231731687303715884105727",
+        "m^170141183460469231731687303715884105727",
+        "°C^2", "(25°C)^2", "\"a\" * \"b\"", "", "1 +",
+    ]
+    for str in parity_cases
+        @test _uparse_outcome(uparse, str) === _uparse_outcome(_old_uparse, str)
+    end
+
+    # Direct _eval_unit_expr guard checks
+    @test_throws ArgumentError Unitful._eval_unit_expr(:(println(1)))
+    @test_throws ArgumentError Unitful._eval_unit_expr(:(a = 1))
 end
 
 @testset "Unit and dimensional analysis" begin
@@ -2646,6 +2716,46 @@ mktempdir() do load_path
         @eval using ExampleExtension
         # Delay u"year" expansion until test time
         @eval @test uconvert(u"d", 1u"year") == 365u"d"
+    end
+end
+
+@testset "uparse during precompilation" begin
+    # issue #649
+    mktempdir() do load_path
+        mktempdir() do load_cache_path
+            write(joinpath(load_path, "PrecompileUparseTest.jl"),
+                  """
+                  module PrecompileUparseTest
+                  using Unitful
+
+                  const mylen = Unitful.m
+                  const parsed_sym = uparse("m")
+                  const parsed_unit = uparse("m/s")
+                  const parsed_qty = uparse("100m/s^2")
+                  const parsed_negpow = uparse("10^-3 * m")
+                  const parsed_ratpow = uparse("m^(1//2)")
+                  const parsed_sqrt = uparse("√(m^2)")
+                  const parsed_tuple = uparse("m, s")
+                  const parsed_custom = uparse("2mylen/s"; unit_context=[Unitful, @__MODULE__])
+                  end
+                  """)
+            pushfirst!(LOAD_PATH, load_path)
+            pushfirst!(DEPOT_PATH, load_cache_path)
+            try
+                @eval using PrecompileUparseTest
+                @eval @test PrecompileUparseTest.parsed_sym === m
+                @eval @test PrecompileUparseTest.parsed_unit === m/s
+                @eval @test PrecompileUparseTest.parsed_qty === 100m/s^2
+                @eval @test PrecompileUparseTest.parsed_negpow === 10^-3 * m
+                @eval @test PrecompileUparseTest.parsed_ratpow === m^(1//2)
+                @eval @test PrecompileUparseTest.parsed_sqrt === m
+                @eval @test PrecompileUparseTest.parsed_tuple === (m, s)
+                @eval @test PrecompileUparseTest.parsed_custom === 2m/s
+            finally
+                popfirst!(LOAD_PATH)
+                popfirst!(DEPOT_PATH)
+            end
+        end
     end
 end
 
