@@ -654,10 +654,20 @@ julia> uparse("1.0*dB")
 """
 function uparse(str; unit_context=Unitful)
     ex = Meta.parse(str)
-    eval(lookup_units(unit_context, ex))
+    return _eval_unit_expr(lookup_units(unit_context, ex))
 end
 
-const allowed_funcs = [:*, :/, :^, :sqrt, :√, :+, :-, ://]
+const _allowed_func_map = (
+    :* => *,
+    :/ => /,
+    :^ => ^,
+    :sqrt => sqrt,
+    :√ => √,
+    :+ => +,
+    :- => -,
+    :// => //,
+)
+const allowed_funcs = Symbol[first(p) for p in _allowed_func_map]
 function lookup_units(unitmods, ex::Expr)
     if ex.head == :call
         ex.args[1] in allowed_funcs ||
@@ -714,6 +724,28 @@ end
 lookup_units(unitmod::Module, ex::Symbol) = lookup_units([unitmod], ex)
 
 lookup_units(unitmods, literal::Number) = literal
+
+function _eval_unit_expr(ex::Expr)
+    if ex.head === :call
+        op = ex.args[1]
+        for (sym, f) in _allowed_func_map
+            if op === sym
+                if op === :^ && length(ex.args) == 3 && ex.args[3] isa Int
+                    return Base.literal_pow(^, _eval_unit_expr(ex.args[2]), Val(ex.args[3]))
+                end
+                return f(map(_eval_unit_expr, ex.args[2:end])...)
+            end
+        end
+        throw(ArgumentError(
+              """$op is not a valid function call when parsing a unit.
+               Only the following functions are allowed: $allowed_funcs"""))
+    elseif ex.head === :tuple
+        return Tuple(map(_eval_unit_expr, ex.args))
+    else
+        throw(ArgumentError("Expr head $(ex.head) must equal :call or :tuple"))
+    end
+end
+_eval_unit_expr(x) = x
 
 ustrcheck_bool(::Number) = true
 ustrcheck_bool(::MixedUnits) = true
