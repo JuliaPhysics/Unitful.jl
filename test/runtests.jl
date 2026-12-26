@@ -298,6 +298,13 @@ TemperatureQuantity(x::Quantity{T,𝚯,U}) where {T,U} = TemperatureQuantity{T,U
                 @test typeof(upreferred(T(360)°)) === T
             end
             @test uconvert(rad, NonReal(360)°) == uconvert(rad, 360°)
+            # Exact conversion between units whose base factors are exact rationals
+            # with large denominators, but whose ratio is a small integer
+            @unit exact_gal  "exact_gal"  exact_Gallon     231u"inch^3"   false
+            @unit exact_tbsp "exact_tbsp" exact_Tablespoon exact_gal//256 false
+            @unit exact_tsp  "exact_tsp"  exact_Teaspoon   exact_tbsp//3  false
+            @test uconvert(exact_tsp, 1exact_tbsp) === 3exact_tsp
+            @test uconvert(exact_tsp, 1exact_gal) === 768exact_tsp
             @test uconvert(rad, ErrReal(360)°) == uconvert(rad, 360°)
             @test uconvert(rad, MyFloat64(360)°) == uconvert(rad, 360°)
             @test upreferred(NonReal(360)°) == upreferred(360°)
