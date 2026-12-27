@@ -2154,6 +2154,22 @@ end
         @test convert(Gain{Neper,:?}, 10dB) ≈ 1.151292546Np
         @test convert(Gain{Decibel,:?,Float32}, 0dB_rp) === 0.0f0*dB
         @test convert(Gain{Neper,:rp,Float32}, 10dB) === 1.1512926f0*Np_rp
+
+        @test convert(LogScaled{Decibel}, 2dB) === 2dB
+        @test convert(LogScaled{Decibel}, 10dB_p) === 10dB_p
+        @test convert(LogScaled{Decibel}, 10dB_rp) === 10dB_rp
+        @test convert(LogScaled{Neper}, 10dB) === convert(Gain{Neper}, 10dB)
+        @test convert(LogScaled{Neper}, 10dB_p) isa Gain{Neper,:p}
+        @test convert(LogScaled{Neper}, 10dB_p) === convert(Gain{Neper}, 10dB_p)
+        @test convert(LogScaled{Neper}, 10dB_rp) isa Gain{Neper,:rp}
+        @test convert(LogScaled{Neper}, 10dB_rp) === convert(Gain{Neper}, 10dB_rp)
+        @test promote(1dBm, 1Np) === (1dBm, convert(Gain{Decibel}, 1Np))
+        @test promote(1dBm, 1Np_p)[2] isa Gain{Decibel,:p}
+        @test promote(1dBm, 1Np_p) === (1dBm, convert(Gain{Decibel}, 1Np_p))
+        @test promote(1dBm, 1Np_rp)[2] isa Gain{Decibel,:rp}
+        @test promote(1dBm, 1Np_rp) === (1dBm, convert(Gain{Decibel}, 1Np_rp))
+        @test [1dBm, 2dB][2] === 2dB
+        @test [1dBm, 10dB_p][2] === 10dB_p
     end
 
     @testset "> Equality" begin
