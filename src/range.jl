@@ -81,6 +81,7 @@ end
 end
 
 *(r::AbstractRange, y::Units) = range(first(r)*y, step=step(r)*y, length=length(r))
+/(r::AbstractRange, y::Units) = r * inv(y)
 
 # first promote start and stop, leaving step alone
 colon(start::A, step, stop::C) where {A<:Real,C<:Quantity} = colonstartstop(start,step,stop)
@@ -156,6 +157,7 @@ broadcasted(::DefaultArrayStyle{1}, ::typeof(*), x::AbstractQuantity, r::Abstrac
 
 const BCAST_PROPAGATE_CALLS = Union{typeof(upreferred), Units}
 broadcasted(::DefaultArrayStyle{1}, ::typeof(*), r::AbstractRange, x::Ref{<:Units}) = r * x[]
+broadcasted(::DefaultArrayStyle{1}, ::typeof(/), r::AbstractRange, x::Ref{<:Units}) = r / x[]
 broadcasted(::DefaultArrayStyle{1}, ::typeof(*), x::Ref{<:Units}, r::AbstractRange) = x[] * r
 broadcasted(::DefaultArrayStyle{1}, x::BCAST_PROPAGATE_CALLS, r::StepRangeLen) = StepRangeLen{typeof(x(zero(eltype(r))))}(x(r.ref), x(r.step), r.len, r.offset)
 function broadcasted(::DefaultArrayStyle{1}, x::BCAST_PROPAGATE_CALLS, r::StepRange)

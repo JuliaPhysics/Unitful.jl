@@ -1450,6 +1450,25 @@ end
             @test @inferred(3f0m * LinRange(0.0, 1.0, 3)) === LinRange(0.0m, 3.0m, 3)
             @test @inferred(1.0s * range(0.1, step=0.1, length=3)) === @inferred(range(0.1, step=0.1, length=3) * 1.0s)
         end
+        @testset ">> unit division" begin
+            # issue #846
+            @test @inferred((1:5)*m/s) === (1:5)*(m/s)
+            @test @inferred((1:5)/s) === 1s^-1:1s^-1:5s^-1
+            @test @inferred((1:2:5)mm/s) === 1mm/s:2mm/s:5mm/s
+            @test @inferred((1.0:2.0:5.01)/s) === 1.0s^-1:2.0s^-1:5.0s^-1
+            @test @inferred(range(0.1, step=0.1, length=3)/s) === range(0.1, step=0.1, length=3)*s^-1
+            @test @inferred(range(1.0m, stop=3.0m, length=5)/s) === range(1.0m, stop=3.0m, length=5)*s^-1
+            @test @inferred(LinRange(0f0, 1f0, 3)/s) === LinRange(0f0s^-1, 1f0s^-1, 3)
+            @test @inferred((1:5)*km/(km/s)) === 1s:1s:5s
+            @test @inferred((1:5)mm/mm) === 1:1:5
+            for r in ((1:2:9)mm, (1.0:0.5:3.0)m, range(0.1m, step=0.1m, length=10),
+                      range(1.0m, stop=3.0m, length=7), LinRange(0.0m, 1.0m, 5))
+                @test r/s isa AbstractRange
+                @test r/s == collect(r) ./ s
+            end
+            @test_throws AffineError (1:3)/°C
+            @test_throws AffineError (1:3)K/°C
+        end
         @testset ">> broadcasting" begin
             @test @inferred((1:5) .* mm) === 1mm:1mm:5mm
             @test @inferred(mm .* (1:5)) === 1mm:1mm:5mm
@@ -1464,6 +1483,9 @@ end
             @test @inferred(LinRange(0f0, 1f0, 3) .* 3f0m) === LinRange(0f0m, 3f0m, 3)
             @test @inferred(3f0m .* LinRange(0.0, 1.0, 3)) === LinRange(0.0m, 3.0m, 3)
             @test @inferred(1.0s .* range(0.1, step=0.1, length=3)) === @inferred(range(0.1, step=0.1, length=3) * 1.0s)
+            @test @inferred((1:5) ./ s) === 1s^-1:1s^-1:5s^-1
+            @test @inferred((1:5) .* m ./ s) === (1:5)*(m/s)
+            @test @inferred(LinRange(0f0, 1f0, 3) ./ s) === LinRange(0f0s^-1, 1f0s^-1, 3)
 
             @test @inferred((1:2:5) .* cm .|> mm) === 10mm:20mm:50mm
             @test mm.((1:2:5) .* cm) === 10mm:20mm:50mm
