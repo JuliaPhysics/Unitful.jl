@@ -671,10 +671,10 @@ earth, a unit of acceleration, defined by standard to be exactly 9.806,65 m / s^
 \nSee Also: [`Unitful.J`](@ref)."
 @unit cal       "cal"      Calorie              4.184J                  true true
 "    Unitful.btu
-\nThe British thermal unit, a US customary unit of heat defined by ISO 31-4 as exactly 1055.06 J.
+\nThe British thermal unit, a US customary unit of heat defined by ISO 31-4 as exactly 1055.05585262 J.
 \nDimension: 𝐋^2 𝐌 𝐓^-2.
 \nSee Also: [`Unitful.J`](@ref)."
-@unit btu       "btu"      BritishThermalUnit   1055.06J                false
+@unit btu       "btu"      BritishThermalUnit   1055.05585262J          false
 
 # Pressure
 "    Unitful.psi
