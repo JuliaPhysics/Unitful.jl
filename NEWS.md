@@ -1,5 +1,12 @@
 # Unitful.jl changelog
 
+## v1.30.0 (2026-12-29)
+
+* ![Feature:](https://img.shields.io/badge/-feature-green) `uconvert` now works for all `AbstractQuantity` subtypes ([#860](https://github.com/JuliaPhysics/Unitful.jl/pull/860)).
+* ![Bugfix:](https://img.shields.io/badge/-bugfix-purple) Two-argument `atan` now throws an `AffineError` when one of the arguments is an affine quantity ([#878](https://github.com/JuliaPhysics/Unitful.jl/pull/878)).
+* ![Enhancement:](https://img.shields.io/badge/-enhancement-blue) Dividing a range by units now returns a range, not a vector ([#880](https://github.com/JuliaPhysics/Unitful.jl/pull/880)).
+* ![Enhancement:](https://img.shields.io/badge/-enhancement-blue) Precompilation time is improved ([#873](https://github.com/JuliaPhysics/Unitful.jl/pull/873)).
+
 ## v1.29.0 (2026-09-04)
 
 * ![Feature:](https://img.shields.io/badge/-feature-green) `MixedUnits` now supports `missing` ([#839](https://github.com/JuliaPhysics/Unitful.jl/pull/839)).
