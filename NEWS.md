@@ -1,5 +1,9 @@
 # Unitful.jl changelog
 
+## v1.30.1 (2026-12-30)
+
+* ![Maintenance:](https://img.shields.io/badge/-maintenance-grey) Acknowledge compatibility with [Latexify.jl](https://github.com/korsbo/Latexify.jl) v0.17 ([#885](https://github.com/JuliaPhysics/Unitful.jl/issues/885)).
+
 ## v1.30.0 (2026-12-29)
 
 * ![Feature:](https://img.shields.io/badge/-feature-green) `uconvert` now works for all `AbstractQuantity` subtypes ([#860](https://github.com/JuliaPhysics/Unitful.jl/pull/860)).
