@@ -275,13 +275,23 @@ basefactor(::Units{U}) where {U} = _basefactor_units(U)
 function _basefactor_units(@nospecialize(U::Tuple))
     fact1 = Any[basefactor(u) for u in U]
     inex1 = mapreduce(first, *, fact1, init=1.0)
-    float_num = mapreduce(x -> float(numerator(last(x))), *, fact1, init=1.0)
-    float_den = mapreduce(x -> float(denominator(last(x))), *, fact1, init=1.0)
-    can_exact = float_num < typemax(Int) && float_den < typemax(Int)
-    if can_exact
-        result = (inex1, mapreduce(last, *, fact1, init=1))
-    else
+    # Multiply the exact factors as rationals, which cancels common factors and
+    # throws an `OverflowError` only if the reduced product does not fit, instead
+    # of checking whether the unreduced product of numerators and denominators
+    # fits. For example, the factors of a US tablespoon and teaspoon have large
+    # denominators in m³, but their ratio is exactly 3.
+    ex = try
+        mapreduce(last, *, fact1, init=1)
+    catch e
+        e isa OverflowError || rethrow()
+        nothing
+    end
+    if ex === nothing
+        float_num = mapreduce(x -> float(numerator(last(x))), *, fact1, init=1.0)
+        float_den = mapreduce(x -> float(denominator(last(x))), *, fact1, init=1.0)
         result = (inex1 * (float_num / float_den), 1)
+    else
+        result = (inex1, ex)
     end
     if any(fp_overflow_underflow(first(x), first(result)) for x in fact1)
         throw(ArgumentError("Floating point overflow/underflow, probably due to a large exponent in some of the units"))
