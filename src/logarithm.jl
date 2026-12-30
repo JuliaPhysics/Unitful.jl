@@ -83,7 +83,7 @@ Base.convert(::Type{Gain{L,S1,T}}, x::Gain{L,S2}) where {L,S1,S2,T} =
 Base.convert(::Type{Gain{L1,S1,T}}, x::Gain{L2,S2}) where {L1,L2,S1,S2,T} =
     Gain{L1,S1,T}(_gconv(L1,L2,x))
 
-Base.convert(::Type{LogScaled{L1}}, x::Gain{L2}) where {L1,L2} = Gain{L1}(_gconv(L1,L2,x))
+Base.convert(::Type{LogScaled{L1}}, x::Gain{L2}) where {L1,L2} = convert(Gain{L1}, x)
 Base.convert(::Type{T}, y::Gain) where {T<:Real} = convert(T, uconvert(NoUnits, y))
 
 Base.convert(::Type{G}, x::Real) where {L, G <: Gain{L,:p}} =
