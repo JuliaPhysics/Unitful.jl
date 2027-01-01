@@ -73,9 +73,15 @@ for f in (:fld, :cld)
             ($f)(z.val,y.val)
         end
 
-        ($f)(x::Number, y::AbstractQuantity) = Quantity(($f)(x, ustrip(y)), unit(x) / unit(y))
+        function ($f)(x::Number, y::AbstractQuantity)
+            y isa DimensionlessQuantity && return ($f)(x, uconvert(NoUnits, y))
+            Quantity(($f)(x, ustrip(y)), unit(x) / unit(y))
+        end
 
-        ($f)(x::AbstractQuantity, y::Number) = Quantity(($f)(ustrip(x), y), unit(x))
+        function ($f)(x::AbstractQuantity, y::Number)
+            x isa DimensionlessQuantity && return ($f)(uconvert(NoUnits, x), y)
+            Quantity(($f)(ustrip(x), y), unit(x))
+        end
     end
 end
 
@@ -85,10 +91,12 @@ function div(x::AbstractQuantity, y::AbstractQuantity, r...)
 end
 
 function div(x::Number, y::AbstractQuantity, r...)
+    y isa DimensionlessQuantity && return div(x, uconvert(NoUnits, y), r...)
     Quantity(div(x, ustrip(y), r...), unit(x) / unit(y))
 end
 
 function div(x::AbstractQuantity, y::Number, r...)
+    x isa DimensionlessQuantity && return div(uconvert(NoUnits, x), y, r...)
     Quantity(div(ustrip(x), y, r...), unit(x))
 end
 
