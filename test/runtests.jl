@@ -822,6 +822,22 @@ Base.:(<=)(x::Issue399, y::Issue399) = x.num <= y.num
         @test @inferred(fld(10, 3m)) === 3/m
         @test @inferred(cld(10m, 3)) === 4m
         @test @inferred(cld(10, 3m)) === 4/m
+
+        @test round(Int, cld(0 + 5°, 1°)) == 5  # Issue 686
+        @test cld(5°, 1°) === 5
+        for f in (div, fld, cld)
+            @test f(5, 2m/cm) === f(5, 200)
+            @test f(-5, 2m/cm) === f(-5, 200)
+            @test f(250cm/m, 2) === f(5//2, 2)
+            @test f(-250.0cm/m, 2) === f(-2.5, 2)
+            @test_throws DimensionError f(5m, 2m/cm)
+            @test_throws DimensionError f(5m/cm, 2m)
+        end
+        for r in (RoundNearest, RoundNearestTiesAway, RoundNearestTiesUp,
+                  RoundToZero, RoundUp, RoundDown)
+            @test div(5, 2m/cm, r) === div(5, 200, r)
+            @test div(250cm/m, 2, r) === div(5//2, 2, r)
+        end
         @test rem(10m, -3cm) == 1.0cm
         @test mod(10m, -3cm) == -2.0cm
         @test mod(1hr+3minute+5s, 24s) == 17s
